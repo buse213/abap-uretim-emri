@@ -6,6 +6,7 @@ CLASS ltcl_test DEFINITION FOR TESTING DURATION SHORT RISK LEVEL HARMLESS FINAL.
     METHODS emir_tamamlanir FOR TESTING RAISING zcx_uretim_hata.
     METHODS baslamadan_uretilmez FOR TESTING.
     METHODS erken_tamamlanmaz FOR TESTING RAISING zcx_uretim_hata.
+    METHODS gecersiz_adet FOR TESTING RAISING zcx_uretim_hata.
 ENDCLASS.
 
 CLASS ltcl_test IMPLEMENTATION.
@@ -52,6 +53,19 @@ CLASS ltcl_test IMPLEMENTATION.
         cl_abap_unit_assert=>assert_equals(
           act = lx_hata->mv_mesaj
           exp = `Uretim henuz bitmedi` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD gecersiz_adet.
+    DATA lx_hata TYPE REF TO zcx_uretim_hata.
+    mo_emir->basla( ).
+    TRY.
+        mo_emir->uretim_ekle( 300 ).
+        cl_abap_unit_assert=>fail( ).
+      CATCH zcx_uretim_hata INTO lx_hata.
+        cl_abap_unit_assert=>assert_equals(
+          act = lx_hata->mv_mesaj
+          exp = `Gecersiz adet` ).
     ENDTRY.
   ENDMETHOD.
 ENDCLASS.
