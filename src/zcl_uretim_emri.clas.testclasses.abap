@@ -1,12 +1,14 @@
 CLASS ltcl_test DEFINITION FOR TESTING DURATION SHORT RISK LEVEL HARMLESS FINAL.
   PRIVATE SECTION.
     DATA mo_emir TYPE REF TO zcl_uretim_emri.
-    METHODS setup.
+    METHODS setup RAISING zcx_uretim_hata.
     METHODS kalan_adet_dogru FOR TESTING RAISING zcx_uretim_hata.
     METHODS emir_tamamlanir FOR TESTING RAISING zcx_uretim_hata.
     METHODS baslamadan_uretilmez FOR TESTING.
     METHODS erken_tamamlanmaz FOR TESTING RAISING zcx_uretim_hata.
     METHODS gecersiz_adet FOR TESTING RAISING zcx_uretim_hata.
+    METHODS hedef_sifir_olamaz FOR TESTING.
+    METHODS baslamadan_tamamlanmaz FOR TESTING.
 ENDCLASS.
 
 CLASS ltcl_test IMPLEMENTATION.
@@ -60,12 +62,36 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lx_hata TYPE REF TO zcx_uretim_hata.
     mo_emir->basla( ).
     TRY.
-        mo_emir->uretim_ekle( 300 ).
+        mo_emir->uretim_ekle( 400 ).
         cl_abap_unit_assert=>fail( ).
       CATCH zcx_uretim_hata INTO lx_hata.
         cl_abap_unit_assert=>assert_equals(
           act = lx_hata->mv_mesaj
           exp = `Gecersiz adet` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD hedef_sifir_olamaz.
+    DATA lx_hata TYPE REF TO zcx_uretim_hata.
+    TRY.
+        CREATE OBJECT mo_emir EXPORTING iv_hedef_adet = 0.
+        cl_abap_unit_assert=>fail( ).
+      CATCH zcx_uretim_hata INTO lx_hata.
+        cl_abap_unit_assert=>assert_equals(
+          act = lx_hata->mv_mesaj
+          exp = `Hedef adet sifirdan buyuk olmali` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD baslamadan_tamamlanmaz.
+    DATA lx_hata TYPE REF TO zcx_uretim_hata.
+    TRY.
+        mo_emir->tamamla( ).
+        cl_abap_unit_assert=>fail( ).
+      CATCH zcx_uretim_hata INTO lx_hata.
+        cl_abap_unit_assert=>assert_equals(
+          act = lx_hata->mv_mesaj
+          exp = `Once emri baslatin` ).
     ENDTRY.
   ENDMETHOD.
 ENDCLASS.

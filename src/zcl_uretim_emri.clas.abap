@@ -10,7 +10,8 @@ CLASS zcl_uretim_emri DEFINITION PUBLIC FINAL CREATE PUBLIC.
       END OF gc_durum.
 
     METHODS constructor
-      IMPORTING iv_hedef_adet TYPE i.
+      IMPORTING iv_hedef_adet TYPE i
+      RAISING   zcx_uretim_hata.
     METHODS basla
       RAISING zcx_uretim_hata.
     METHODS uretim_ekle
@@ -30,6 +31,10 @@ ENDCLASS.
 
 CLASS zcl_uretim_emri IMPLEMENTATION.
   METHOD constructor.
+    IF iv_hedef_adet <= 0.
+      RAISE EXCEPTION TYPE zcx_uretim_hata
+        EXPORTING iv_mesaj = `Hedef adet sifirdan buyuk olmali`.
+    ENDIF.
     mv_hedef = iv_hedef_adet.
     mv_durum = gc_durum-yeni.
   ENDMETHOD.
@@ -55,7 +60,11 @@ CLASS zcl_uretim_emri IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD tamamla.
-    IF mv_durum <> gc_durum-basladi OR kalan_adet( ) > 0.
+    IF mv_durum <> gc_durum-basladi.
+      RAISE EXCEPTION TYPE zcx_uretim_hata
+        EXPORTING iv_mesaj = `Once emri baslatin`.
+    ENDIF.
+    IF kalan_adet( ) > 0.
       RAISE EXCEPTION TYPE zcx_uretim_hata
         EXPORTING iv_mesaj = `Uretim henuz bitmedi`.
     ENDIF.
