@@ -9,6 +9,7 @@ CLASS ltcl_test DEFINITION FOR TESTING DURATION SHORT RISK LEVEL HARMLESS FINAL.
     METHODS gecersiz_adet FOR TESTING RAISING zcx_uretim_hata.
     METHODS hedef_sifir_olamaz FOR TESTING.
     METHODS baslamadan_tamamlanmaz FOR TESTING.
+    METHODS kayitlar_tutulur FOR TESTING RAISING zcx_uretim_hata.
 ENDCLASS.
 
 CLASS ltcl_test IMPLEMENTATION.
@@ -93,5 +94,25 @@ CLASS ltcl_test IMPLEMENTATION.
           act = lx_hata->mv_mesaj
           exp = `Once emri baslatin` ).
     ENDTRY.
+  ENDMETHOD.
+
+  METHOD kayitlar_tutulur.
+    DATA lt_kayit TYPE zcl_uretim_emri=>tt_kayit.
+    DATA ls_kayit TYPE zcl_uretim_emri=>ty_kayit.
+    mo_emir->basla( ).
+    mo_emir->uretim_ekle( iv_adet = 150 iv_tarih = '20270108' ).
+    mo_emir->uretim_ekle( iv_adet = 30  iv_tarih = '20270109' ).
+
+    lt_kayit = mo_emir->kayitlar( ).
+    cl_abap_unit_assert=>assert_equals(
+      act = lines( lt_kayit )
+      exp = 2 ).
+    READ TABLE lt_kayit INTO ls_kayit INDEX 2.
+    cl_abap_unit_assert=>assert_equals(
+      act = ls_kayit-tarih
+      exp = '20270109' ).
+    cl_abap_unit_assert=>assert_equals(
+      act = mo_emir->kalan_adet( )
+      exp = 20 ).
   ENDMETHOD.
 ENDCLASS.

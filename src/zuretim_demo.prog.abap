@@ -5,6 +5,8 @@ DATA go_emir    TYPE REF TO zcl_uretim_emri.
 DATA gx_hata    TYPE REF TO zcx_uretim_hata.
 DATA gt_acik    TYPE zcl_uretim_takip=>tt_emir.
 DATA gs_emir    TYPE zcl_uretim_takip=>ty_emir.
+DATA gt_kayit   TYPE zcl_uretim_emri=>tt_kayit.
+DATA gs_kayit   TYPE zcl_uretim_emri=>ty_kayit.
 DATA gv_bugun   TYPE d VALUE '20270115'.
 DATA gv_kalan   TYPE i.
 DATA gv_not     TYPE string.
@@ -24,7 +26,8 @@ START-OF-SELECTION.
 
       go_emir = go_takip->emir_bul( `UE-0001` ).
       go_emir->basla( ).
-      go_emir->uretim_ekle( 150 ).
+      go_emir->uretim_ekle( iv_adet = 150 iv_tarih = '20270108' ).
+      go_emir->uretim_ekle( iv_adet = 30  iv_tarih = '20270109' ).
     CATCH zcx_uretim_hata INTO gx_hata.
       WRITE / gx_hata->mv_mesaj.
   ENDTRY.
@@ -39,6 +42,12 @@ START-OF-SELECTION.
       gv_not = `zamaninda`.
     ENDIF.
     WRITE / |{ gs_emir-emir_no } { gs_emir-model } kalan: { gv_kalan } { gv_not }|.
+
+    gt_kayit = gs_emir-emir->kayitlar( ).
+    LOOP AT gt_kayit INTO gs_kayit.
+      WRITE / |  - { gs_kayit-tarih DATE = ISO }: { gs_kayit-adet } adet|.
+    ENDLOOP.
   ENDLOOP.
-    WRITE / '=== RAPOR SONU ==='.
+
+  WRITE / '=== RAPOR SONU ==='.
   WRITE /.

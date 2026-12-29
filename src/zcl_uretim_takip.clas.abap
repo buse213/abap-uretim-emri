@@ -19,6 +19,8 @@ CLASS zcl_uretim_takip DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING iv_emir_no     TYPE string
       RETURNING VALUE(ro_emir) TYPE REF TO zcl_uretim_emri
       RAISING   zcx_uretim_hata.
+    METHODS tum_emirler
+      RETURNING VALUE(rt_emir) TYPE tt_emir.
     METHODS acik_emirler
       RETURNING VALUE(rt_emir) TYPE tt_emir.
     METHODS geciken_emirler
@@ -56,6 +58,10 @@ CLASS zcl_uretim_takip IMPLEMENTATION.
         EXPORTING iv_mesaj = `Emir bulunamadi`.
     ENDIF.
     ro_emir = ls_emir-emir.
+  ENDMETHOD.
+
+  METHOD tum_emirler.
+    rt_emir = mt_emir.
   ENDMETHOD.
 
   METHOD acik_emirler.
