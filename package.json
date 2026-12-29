@@ -1,0 +1,13 @@
+{
+  "name": "abap-uretim-emri",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "abap_transpile abap_transpile.json && node output/index.mjs"
+  },
+  "devDependencies": {
+    "@abaplint/runtime": "^2.15.6",
+    "@abaplint/transpiler-cli": "^2.15.6"
+  }
+}
