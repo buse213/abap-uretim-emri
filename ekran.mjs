@@ -51,20 +51,27 @@ const islemler = {
 
 async function liste() {
   const sonuc = [];
-  for (const satir of (await takip.acik_emirler()).array()) {
+  for (const satir of (await takip.tum_emirler()).array()) {
     const s = satir.get();
     const emir = s.emir.get();
     const kayitlar = (await emir.kayitlar()).array().map((k) => ({
       tarih: k.get().tarih.get(),
       adet: k.get().adet.get(),
     }));
+    const durum = (await emir.durum()).get();
+    const kalan = (await emir.kalan_adet()).get();
+    const uretilen = kayitlar.reduce((toplam, k) => toplam + k.adet, 0);
+    const hedef = kalan + uretilen;
     sonuc.push({
       emirNo: s.emir_no.get(),
       model: s.model.get(),
       termin: s.termin.get(),
-      durum: (await emir.durum()).get(),
-      kalan: (await emir.kalan_adet()).get(),
-      gecikti: s.termin.get() < bugun(),
+      durum,
+      hedef,
+      uretilen,
+      kalan,
+      yuzde: Math.round((uretilen / hedef) * 100),
+      gecikti: durum !== "T" && s.termin.get() < bugun(),
       kayitlar,
     });
   }
@@ -78,6 +85,15 @@ if ((await takip.tum_emirler()).array().length === 0) {
   await kaydet();
 }
 
+// Fiori ekraninin dosyalari
+const WEBAPP = new URL("./webapp/", import.meta.url);
+const TUR = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+};
+
 const json = (res, kod, veri) => {
   res.writeHead(kod, { "Content-Type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(veri));
@@ -85,20 +101,23 @@ const json = (res, kod, veri) => {
 
 http.createServer(async (req, res) => {
   try {
-    if (req.method === "GET" && req.url === "/") {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      return res.end(await readFile(new URL("./ekran.html", import.meta.url)));
-    }
-    if (req.method === "GET" && req.url === "/emirler") {
+    const { pathname } = new URL(req.url, "http://localhost");
+    if (req.method === "GET" && pathname === "/api/emirler") {
       return json(res, 200, await liste());
     }
-    const ad = req.url.slice(1);
+    const ad = pathname.replace("/api/", "");
     if (req.method === "POST" && Object.hasOwn(islemler, ad)) {
       let govde = "";
       for await (const parca of req) govde += parca;
       await islemler[ad](JSON.parse(govde));
       await kaydet();
       return json(res, 200, await liste());
+    }
+    const dosya = new URL("." + (pathname === "/" ? "/index.html" : pathname), WEBAPP);
+    const tur = TUR[dosya.pathname.slice(dosya.pathname.lastIndexOf("."))];
+    if (req.method === "GET" && tur && dosya.href.startsWith(WEBAPP.href) && existsSync(dosya)) {
+      res.writeHead(200, { "Content-Type": tur });
+      return res.end(await readFile(dosya));
     }
     json(res, 404, { mesaj: "Bulunamadi" });
   } catch (hata) {

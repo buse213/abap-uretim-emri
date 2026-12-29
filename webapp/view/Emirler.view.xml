@@ -1,0 +1,105 @@
+<mvc:View
+  controllerName="buse.uretim.controller.Emirler"
+  height="100%"
+  xmlns="sap.m"
+  xmlns:core="sap.ui.core"
+  xmlns:mvc="sap.ui.core.mvc">
+
+  <Page title="Üretim Emirleri" class="sapUiResponsivePadding--header sapUiResponsivePadding--content">
+    <headerContent>
+      <Button text="Yeni emir" icon="sap-icon://add" type="Emphasized" press=".onYeniAc" />
+    </headerContent>
+
+    <!-- Üstteki sekmeler: listeyi süzer -->
+    <IconTabBar id="sekmeler" select=".onSekme" expandable="false">
+      <items>
+        <IconTabFilter key="acik" text="Açık" count="{/sayi/acik}" />
+        <IconTabFilter key="geciken" text="Geciken" count="{/sayi/geciken}" />
+        <IconTabFilter key="biten" text="Tamamlanan" count="{/sayi/biten}" />
+      </items>
+      <content>
+        <Table id="tablo" items="{/emirler}" noDataText="Bu sekmede emir yok">
+          <columns>
+            <Column><Text text="Emir" /></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="Termin" /></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="Durum" /></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true" width="30%"><Text text="İlerleme" /></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true" hAlign="End"><Text text="İşlem" /></Column>
+          </columns>
+          <items>
+            <ColumnListItem vAlign="Middle">
+              <cells>
+                <ObjectIdentifier title="{emirNo}" text="{model}" />
+                <ObjectStatus
+                  text="{path: 'termin', formatter: '.tarihYaz'}"
+                  state="{= ${gecikti} ? 'Error' : 'None' }"
+                  icon="{= ${gecikti} ? 'sap-icon://alert' : '' }" />
+                <ObjectStatus
+                  text="{path: 'durum', formatter: '.durumYaz'}"
+                  state="{path: 'durum', formatter: '.durumRengi'}" />
+                <ProgressIndicator
+                  percentValue="{yuzde}"
+                  displayValue="{uretilen} / {hedef}"
+                  state="{= ${durum} === 'T' ? 'Success' : 'None' }"
+                  displayAnimation="false" />
+                <HBox justifyContent="End" wrap="Wrap">
+                  <Button text="Başlat" type="Emphasized" press=".onBasla"
+                    visible="{= ${durum} === 'Y' }" />
+                  <Button text="Üretim ekle" press=".onUretimAc"
+                    visible="{= ${durum} === 'B' &amp;&amp; ${kalan} > 0 }" />
+                  <Button text="Tamamla" type="Accept" press=".onTamamla"
+                    visible="{= ${durum} === 'B' &amp;&amp; ${kalan} === 0 }" />
+                  <Button icon="sap-icon://history" type="Transparent" tooltip="Üretim kayıtları"
+                    press=".onKayitlarAc" class="sapUiTinyMarginBegin"
+                    visible="{= ${uretilen} > 0 }" />
+                </HBox>
+              </cells>
+            </ColumnListItem>
+          </items>
+        </Table>
+      </content>
+    </IconTabBar>
+
+    <dependents>
+      <!-- Yeni emir penceresi -->
+      <Dialog id="yeniPencere" title="Yeni üretim emri" contentWidth="24rem">
+        <VBox class="sapUiSmallMargin">
+          <Label text="Emir no" labelFor="yeniNo" required="true" />
+          <Input id="yeniNo" value="{/yeni/emirNo}" valueLiveUpdate="true" maxLength="20" placeholder="UE-0004" />
+          <Label text="Model" labelFor="yeniModel" required="true" class="sapUiSmallMarginTop" />
+          <Input id="yeniModel" value="{/yeni/model}" valueLiveUpdate="true" maxLength="40" placeholder="Keten Pantolon" />
+          <Label text="Hedef adet" labelFor="yeniHedef" required="true" class="sapUiSmallMarginTop" />
+          <Input id="yeniHedef" value="{/yeni/hedef}" valueLiveUpdate="true" type="Number" />
+          <Label text="Termin" labelFor="yeniTermin" required="true" class="sapUiSmallMarginTop" />
+          <DatePicker id="yeniTermin" value="{/yeni/termin}" valueFormat="yyyyMMdd" displayFormat="dd.MM.yyyy" />
+        </VBox>
+        <beginButton>
+          <Button text="Emir aç" type="Emphasized" press=".onYeniKaydet"
+            enabled="{= !!${/yeni/emirNo} &amp;&amp; !!${/yeni/model} &amp;&amp; !!${/yeni/hedef} &amp;&amp; !!${/yeni/termin} }" />
+        </beginButton>
+        <endButton><Button text="Vazgeç" press=".onKapat" /></endButton>
+      </Dialog>
+
+      <!-- Üretim ekleme penceresi -->
+      <Dialog id="uretimPencere" title="Üretim ekle: {emirNo}" contentWidth="20rem">
+        <VBox class="sapUiSmallMargin">
+          <Text text="{model}, kalan {kalan} adet" />
+          <Label text="Üretilen adet" labelFor="uretimAdet" required="true" class="sapUiSmallMarginTop" />
+          <Input id="uretimAdet" value="{/uretimAdet}" valueLiveUpdate="true" type="Number" submit=".onUretimKaydet" />
+        </VBox>
+        <beginButton>
+          <Button text="Ekle" type="Emphasized" press=".onUretimKaydet" enabled="{= !!${/uretimAdet} }" />
+        </beginButton>
+        <endButton><Button text="Vazgeç" press=".onKapat" /></endButton>
+      </Dialog>
+
+      <!-- Üretim kayıtları penceresi -->
+      <Dialog id="kayitPencere" title="Üretim kayıtları: {emirNo}" contentWidth="20rem">
+        <List items="{path: 'kayitlar', templateShareable: false}">
+          <StandardListItem title="{path: 'tarih', formatter: '.tarihYaz'}" info="{adet} adet" />
+        </List>
+        <endButton><Button text="Kapat" press=".onKapat" /></endButton>
+      </Dialog>
+    </dependents>
+  </Page>
+</mvc:View>
