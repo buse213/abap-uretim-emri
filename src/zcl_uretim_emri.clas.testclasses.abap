@@ -1,15 +1,57 @@
 CLASS ltcl_test DEFINITION FOR TESTING DURATION SHORT RISK LEVEL HARMLESS FINAL.
   PRIVATE SECTION.
-    METHODS kalan_adet_dogru FOR TESTING.
+    DATA mo_emir TYPE REF TO zcl_uretim_emri.
+    METHODS setup.
+    METHODS kalan_adet_dogru FOR TESTING RAISING zcx_uretim_hata.
+    METHODS emir_tamamlanir FOR TESTING RAISING zcx_uretim_hata.
+    METHODS baslamadan_uretilmez FOR TESTING.
+    METHODS erken_tamamlanmaz FOR TESTING RAISING zcx_uretim_hata.
 ENDCLASS.
 
 CLASS ltcl_test IMPLEMENTATION.
+  METHOD setup.
+    CREATE OBJECT mo_emir EXPORTING iv_hedef_adet = 200.
+  ENDMETHOD.
+
   METHOD kalan_adet_dogru.
-    DATA lo_emir TYPE REF TO zcl_uretim_emri.
-    CREATE OBJECT lo_emir EXPORTING iv_hedef_adet = 200.
-    lo_emir->uretim_ekle( 50 ).
+    mo_emir->basla( ).
+    mo_emir->uretim_ekle( 50 ).
     cl_abap_unit_assert=>assert_equals(
-      act = lo_emir->kalan_adet( )
+      act = mo_emir->kalan_adet( )
       exp = 150 ).
+  ENDMETHOD.
+
+  METHOD emir_tamamlanir.
+    mo_emir->basla( ).
+    mo_emir->uretim_ekle( 200 ).
+    mo_emir->tamamla( ).
+    cl_abap_unit_assert=>assert_equals(
+      act = mo_emir->durum( )
+      exp = zcl_uretim_emri=>gc_durum-tamamlandi ).
+  ENDMETHOD.
+
+  METHOD baslamadan_uretilmez.
+    DATA lx_hata TYPE REF TO zcx_uretim_hata.
+    TRY.
+        mo_emir->uretim_ekle( 10 ).
+        cl_abap_unit_assert=>fail( ).
+      CATCH zcx_uretim_hata INTO lx_hata.
+        cl_abap_unit_assert=>assert_equals(
+          act = lx_hata->mv_mesaj
+          exp = `Once emri baslatin` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD erken_tamamlanmaz.
+    DATA lx_hata TYPE REF TO zcx_uretim_hata.
+    mo_emir->basla( ).
+    TRY.
+        mo_emir->tamamla( ).
+        cl_abap_unit_assert=>fail( ).
+      CATCH zcx_uretim_hata INTO lx_hata.
+        cl_abap_unit_assert=>assert_equals(
+          act = lx_hata->mv_mesaj
+          exp = `Uretim henuz bitmedi` ).
+    ENDTRY.
   ENDMETHOD.
 ENDCLASS.
