@@ -4,7 +4,8 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "test": "abap_transpile abap_transpile.json && node output/index.mjs"
+    "test": "abap_transpile abap_transpile.json && node output/index.mjs",
+    "demo": "abap_transpile abap_transpile.json && node output/project/zuretim_demo.prog.mjs"
   },
   "devDependencies": {
     "@abaplint/runtime": "^2.15.6",
